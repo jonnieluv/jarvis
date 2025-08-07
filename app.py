@@ -220,10 +220,13 @@ Respond with a single, valid JSON object."""
 # Initialize clients for each model
 load_dotenv()
 
+# Check if demo mode is enabled
+demo_mode = os.getenv("DEMO_MODE", "false").lower() == "true"
+
 model_clients = {}
 for model_id, config in AVAILABLE_MODELS.items():
     api_key = os.getenv(config["api_key_env"])
-    if api_key:
+    if api_key and not demo_mode:
         if config["client_class"] == "genai":
             genai.configure(api_key=api_key)
             model_clients[model_id] = genai
@@ -234,6 +237,9 @@ for model_id, config in AVAILABLE_MODELS.items():
                 client_kwargs["base_url"] = config["base_url"]
 
             model_clients[model_id] = config["client_class"](**client_kwargs)
+    elif demo_mode:
+        # In demo mode, add a placeholder client for all models
+        model_clients[model_id] = "demo_client"
 
 app = Flask(__name__)
 app.secret_key = os.urandom(24)  # For session management
@@ -1026,6 +1032,44 @@ Please provide helpful responses about the code and files in this workspace."""
 
 def get_chat_response(system_message, user_message, model_id):
     """Get a chat response from the selected AI model"""
+    
+    # Check if demo mode is enabled
+    demo_mode = os.getenv("DEMO_MODE", "false").lower() == "true"
+    if demo_mode:
+        # Return a demo response
+        time.sleep(2)  # Simulate processing time
+        demo_responses = [
+            f"🤖 **Demo Mode Active** - This is a simulated response from {AVAILABLE_MODELS[model_id]['name']}.\n\n"
+            "I can see you're asking about your code. In a real deployment with API keys, I would analyze your workspace files and provide detailed assistance with:\n\n"
+            "• Code review and suggestions\n"
+            "• Bug fixes and optimizations\n"
+            "• Implementation guidance\n"
+            "• Best practices recommendations\n\n"
+            f"Your message: *{user_message[:100]}{'...' if len(user_message) > 100 else ''}*\n\n"
+            "To enable full functionality, please add your API keys to the `.env` file and set `DEMO_MODE=false`.",
+            
+            f"🔧 **{AVAILABLE_MODELS[model_id]['name']} Demo Response**\n\n"
+            "I understand you need help with your code. In demo mode, I can show you what kind of assistance I would provide:\n\n"
+            "📋 **Code Analysis**: I would examine your files for potential improvements\n"
+            "🐛 **Bug Detection**: I'd identify and suggest fixes for common issues\n"
+            "⚡ **Performance**: I'd recommend optimizations for better efficiency\n"
+            "📚 **Documentation**: I'd help explain complex code sections\n\n"
+            f"Your query: *{user_message[:150]}{'...' if len(user_message) > 150 else ''}*\n\n"
+            "Ready to help with real AI assistance? Add your API keys to `.env` and disable demo mode!",
+            
+            f"💡 **Simulated {AVAILABLE_MODELS[model_id]['name']} Response**\n\n"
+            "Hello! I'm running in demo mode, but I can show you the type of intelligent assistance you'd receive:\n\n"
+            "🎯 **Contextual Help**: I analyze your entire workspace to provide relevant suggestions\n"
+            "🔍 **Code Understanding**: I can explain complex logic and architectural decisions\n"
+            "✨ **Improvements**: I suggest better patterns, cleaner code, and modern practices\n"
+            "🚀 **Implementation**: I help you build new features step by step\n\n"
+            f"You asked: *{user_message[:120]}{'...' if len(user_message) > 120 else ''}*\n\n"
+            "To unlock full AI capabilities, configure your API keys in the `.env` file!"
+        ]
+        
+        import random
+        return random.choice(demo_responses)
+    
     if model_id not in model_clients:
         raise Exception(
             f"Model {model_id} is not configured. Please check your API keys.")
@@ -1579,6 +1623,57 @@ def get_code_suggestion(prompt,
                         model_id=None,
                         workspace_context=None):
     """Get code suggestions from the selected AI model"""
+    
+    # Check if demo mode is enabled
+    demo_mode = os.getenv("DEMO_MODE", "false").lower() == "true"
+    if demo_mode:
+        # Return a demo code suggestion
+        time.sleep(3)  # Simulate processing time
+        
+        # Create a sample file operation based on the prompt
+        demo_suggestion = {
+            "explanation": f"🤖 Demo Mode: This is a simulated code suggestion from {AVAILABLE_MODELS[model_id]['name']}. "
+                          f"I would analyze your request: '{prompt[:100]}{'...' if len(prompt) > 100 else ''}' "
+                          "and provide actual code modifications. To get real AI assistance, configure your API keys!",
+            "operations": [
+                {
+                    "type": "create_file",
+                    "path": "demo_example.py",
+                    "content": f'''# Demo file created by {AVAILABLE_MODELS[model_id]['name']} (Demo Mode)
+# This demonstrates the type of code I would generate for your request
+
+"""
+Your request: {prompt[:200]}{'...' if len(prompt) > 200 else ''}
+
+In real mode with API keys, I would:
+- Analyze your existing codebase
+- Understand the context and requirements
+- Generate or modify code accordingly
+- Follow best practices and patterns
+- Provide comprehensive solutions
+"""
+
+def demo_function():
+    """
+    This is a demonstration of AI-generated code.
+    Configure your API keys in .env to get real assistance!
+    """
+    print("🤖 Demo Mode Active!")
+    print("Add your API keys to unlock full AI capabilities")
+    
+    # This would be replaced with actual, contextual code
+    return "Configure API keys for real AI assistance"
+
+if __name__ == "__main__":
+    demo_function()
+'''
+                }
+            ],
+            "requires_approval": True
+        }
+        
+        return demo_suggestion
+    
     if model_id not in model_clients:
         raise Exception(
             f"Model {model_id} is not configured. Please check your API keys.")
